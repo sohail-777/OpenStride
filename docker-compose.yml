@@ -1,0 +1,30 @@
+# One command local stack:  docker compose up --build
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports: ["27017:27017"]
+    volumes: ["mongo-data:/data/db"]
+  api:
+    build: ./api
+    restart: unless-stopped
+    depends_on: [mongo]
+    environment:
+      NODE_ENV: development
+      PORT: 4000
+      MONGODB_URI: mongodb://mongo:27017/openstride
+      CLIENT_URL: http://localhost:3000
+      JWT_ACCESS_SECRET: change-me-access
+      JWT_REFRESH_SECRET: change-me-refresh
+    ports: ["4000:4000"]
+  web:
+    build:
+      context: ./web
+      args: { API_URL: http://api:4000 }
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      API_URL: http://api:4000
+    ports: ["3000:3000"]
+volumes:
+  mongo-data:
